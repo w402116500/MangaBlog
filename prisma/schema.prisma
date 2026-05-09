@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x", "debian-openssl-3.0.x", "linux-musl", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Series {
+  id          String    @id @default(uuid())
+  slug        String    @unique
+  title       String
+  description String?
+  coverUrl    String?
+  author      String?
+  status      String    @default("ongoing")
+  type        String    @default("page")
+  views       Int       @default(0)
+  likes       Int       @default(0)
+  isVipOnly   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  chapters    Chapter[]
+  comments    Comment[]
+}
+
+model Chapter {
+  id          String    @id @default(uuid())
+  seriesId    String
+  number      Float
+  title       String?
+  content     String?
+  coverUrl    String?
+  publishedAt DateTime  @default(now())
+  views       Int       @default(0)
+  isVipOnly   Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  series      Series    @relation(fields: [seriesId], references: [id])
+  comments    Comment[]
+  pages       Page[]
+
+  @@index([seriesId])
+}
+
+model Page {
+  id        String  @id @default(uuid())
+  chapterId String
+  url       String
+  order     Int
+  width     Int?
+  height    Int?
+  chapter   Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@index([chapterId])
+}
+
+model User {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  password  String
+  nickname  String?
+  role      String    @default("USER")
+  avatarUrl String?
+  vipExpiresAt DateTime?
+  isBanned     Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  comments  Comment[]
+  redemptionCodes RedemptionCode[]
+}
+
+model RedemptionCode {
+  id           String    @id @default(uuid())
+  code         String    @unique
+  durationDays Int       @default(30)
+  
+  isUsed       Boolean   @default(false)
+  usedAt       DateTime?
+  usedByUserId String?
+  usedByUser   User?     @relation(fields: [usedByUserId], references: [id])
+  
+  createdAt    DateTime  @default(now())
+  createdBy    String?
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  chapterId String?
+  seriesId  String?
+  userId    String?
+  nickname  String   @default("Anonymous")
+  content   String
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
+  series    Series?  @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  chapter   Chapter? @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@index([chapterId])
+  @@index([seriesId])
+  @@index([userId])
+}
+
+model Announcement {
+  id        String   @id @default(uuid())
+  content   String
+  image     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SiteConfig {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
